@@ -54,3 +54,22 @@ export async function adminToken() {
 export async function devSms(ph: string): Promise<{ template: string; body: string }[]> {
   return (await call<{ items: { template: string; body: string }[] }>(`/public/dev-sms?phone=${ph}`)).items;
 }
+
+// identity-service directly, for internal hooks (sweeps, test time travel); never via the gateway
+export const IDENTITY = process.env.IDENTITY_URL ?? "http://identity-service:4000";
+export async function internal<T = any>(path: string, body: unknown = {}): Promise<T> {
+  const res = await fetch(IDENTITY + path, { method: "POST", headers: { "content-type": "application/json", "x-internal-token": process.env.INTERNAL_SERVICE_TOKEN ?? "" }, body: JSON.stringify(body) });
+  const text = await res.text();
+  if (!res.ok) throw new ApiFail(res.status, text ? JSON.parse(text) : {}, path);
+  return (text ? JSON.parse(text) : {}) as T;
+}
+
+// the 5-minute verification call every new expert needs before approval: book it for now,
+// both sides join, the admin marks it held
+export async function holdVerifyCall(expert: { id: string; token: string }, admin: string) {
+  const { call: c } = await call<{ call: { id: string } }>(`/admin/experts/${expert.id}/verify-calls`, { token: admin, body: { scheduledAt: new Date(Date.now() - 20_000).toISOString() } });
+  await call(`/verify-calls/${c.id}/join`, { token: admin, body: {} });
+  await call(`/verify-calls/${c.id}/join`, { token: expert.token, body: {} });
+  await call(`/admin/verify-calls/${c.id}/result`, { token: admin, body: { result: "held" } });
+  return c.id;
+}

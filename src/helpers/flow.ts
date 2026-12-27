@@ -1,5 +1,5 @@
 // building blocks for case journeys: verified experts, a case, scheduling, payment, a held sitting
-import { adminToken, BASE, call, login, phone } from "./client.js";
+import { adminToken, BASE, call, holdVerifyCall, login, phone } from "./client.js";
 import { attend } from "./livekit.js";
 
 export const SCREEN_OK = { physicalHarm: false, threatsOrFear: false, dowryOrAbuse: false, selfHarm: false, courtOrPolice: false };
@@ -13,6 +13,7 @@ export async function verifiedExpert(role: "psychologist" | "scholar", name: str
     token: e.token,
     body: { headline: "QA expert profile", bio: "A test expert used by the automated suite only.", yearsExperience: 5, languages: ["hi"], categories: ["siblings"], qualification: "QA qualification", ratePaise, ...(role === "scholar" ? { religion: "islam" } : {}) },
   });
+  await holdVerifyCall(e, admin);
   await call(`/admin/experts/${e.id}/verify`, { token: admin, body: { approve: true } });
   return e;
 }

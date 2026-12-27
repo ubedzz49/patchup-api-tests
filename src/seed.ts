@@ -1,6 +1,6 @@
 // demo data for the local build: verified experts of every faith on fixed phones (sign in with
 // the dev OTP), so the directory, wizard and demo have real people to show. Safe to rerun.
-import { adminToken, call, login } from "./helpers/client.js";
+import { adminToken, call, login, holdVerifyCall } from "./helpers/client.js";
 
 type Seed = { phone: string; role: "psychologist" | "scholar"; name: string; gender: string; religion?: string; rate: number; years: number; langs: string[]; cats: string[]; headline: string; qual: string; bio: string };
 
@@ -30,14 +30,17 @@ async function main() {
   for (const e of EXPERTS) {
     const s = await login(e.phone, e.role);
     await call("/users/me", { method: "PATCH", token: s.token, body: { name: e.name, religion: e.religion ?? "unsaid", language: e.langs[0], gender: e.gender } });
-    const me = await call<{ expert: any; documents: any[] }>("/experts/me", { token: s.token });
+    const me = await call<{ expert: any; documents: any[]; verifyCall?: { held: boolean } }>("/experts/me", { token: s.token });
     await call("/experts/me", { method: "PUT", token: s.token, body: { headline: e.headline, bio: e.bio, yearsExperience: e.years, languages: e.langs, categories: e.cats, qualification: e.qual, ratePaise: e.rate, ...(e.religion ? { religion: e.religion } : {}) } });
     if (!me.documents.length) {
       const d = await call<{ uploadUrl: string }>("/experts/me/documents", { token: s.token, body: { kind: e.role === "scholar" ? "religious_qualification" : "rci_licence", fileName: "certificate.pdf", contentType: "application/pdf" } });
       const res = await fetch(d.uploadUrl.startsWith("http") ? d.uploadUrl : origin + d.uploadUrl, { method: "PUT", headers: { "content-type": "application/pdf" }, body: PDF });
       if (!res.ok) throw new Error(`upload failed ${res.status}`);
     }
-    if (me.expert.verification !== "approved") await call(`/admin/experts/${s.id}/verify`, { token: admin, body: { approve: true } });
+    if (me.expert.verification !== "approved") {
+      if (!me.verifyCall?.held) await holdVerifyCall(s, admin);
+      await call(`/admin/experts/${s.id}/verify`, { token: admin, body: { approve: true } });
+    }
     console.log(`expert  ${e.phone}  ${e.name}`);
   }
   for (const u of DEMO_USERS) {
