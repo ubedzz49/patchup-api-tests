@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { adminToken, BASE, call, devSms, fails, login, phone } from "../helpers/client.js";
+import { adminToken, BASE, call, devSms, fails, holdVerifyCall, login, phone } from "../helpers/client.js";
 import { attend } from "../helpers/livekit.js";
 
 // P1: one family's whole journey with real services. Experts sign up and get verified, the first
@@ -119,7 +119,12 @@ describe("expert verification", () => {
     expect(await file.text()).toBe("%PDF-1.4 licence");
     const f = await fails(call(`/admin/experts/${psy.id}/verify`, { token: admin, body: { approve: false } }));
     expect(f.body.error).toBe("reason_required");
-    for (const e of [psy, sch]) await call(`/admin/experts/${e.id}/verify`, { token: admin, body: { approve: true } });
+    // approval needs the verification call first
+    expect((await fails(call(`/admin/experts/${psy.id}/verify`, { token: admin, body: { approve: true } }))).body.error).toBe("call_needed");
+    for (const e of [psy, sch]) {
+      await holdVerifyCall(e, admin);
+      await call(`/admin/experts/${e.id}/verify`, { token: admin, body: { approve: true } });
+    }
     const sms = await devSms(psy.phone);
     expect(sms.some((m) => m.template === "expert_verified")).toBe(true);
   });
