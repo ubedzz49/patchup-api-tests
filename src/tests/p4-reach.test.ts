@@ -23,7 +23,8 @@ describe("P4 reach", () => {
     const slot = slots[slots.length - 1 - Math.floor(Math.random() * 10)];
     const ph = phone();
     await pub("/callbacks", { kind: "explain", name: "Farah Khan", phone: ph, language: "ur", slotAt: slot });
-    expect((await inbox(ph)).some((m) => m.template === "explain_booked" && /free 10-minute/.test(m.body))).toBe(true);
+    // asked from the Urdu site, so the confirmation comes in Urdu (v6)
+    expect((await inbox(ph)).some((m) => m.template === "explain_booked" && /10 منٹ کی مفت/.test(m.body))).toBe(true);
     expect((await fails(pub("/callbacks", { kind: "explain", name: "Someone Else", phone: phone(), slotAt: slot }))).body.error).toBe("slot_taken");
     expect(((await pub("/callbacks/slots")) as any).slots).not.toContain(slot);
     expect((await fails(pub("/callbacks", { kind: "explain", name: "Odd Time", phone: phone(), slotAt: "2026-12-30T05:40:00.000Z" }))).body.error).toBe("invalid_slot");

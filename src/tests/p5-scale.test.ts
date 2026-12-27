@@ -34,7 +34,8 @@ describe("P5 scale", () => {
     const id = await groupCase(u, 4);
     const c = await getCase(u, id);
     expect(c.displayName).toBe("Imran, Salman, Ayesha & Farhan: Mending What Matters");
-    expect(c.parties.map((p: any) => p.language)).toEqual(["hi", "ur", "ta", "bn"]);
+    // everyone in a case shares its language (v6): the registering person's app language
+    expect(new Set(c.parties.map((p: any) => p.language))).toEqual(new Set([c.preferredLanguage]));
     expect(c.sittings.filter((s: any) => s.kind === "one_on_one")).toHaveLength(8);
     expect(c.sittings.filter((s: any) => s.kind === "check_in")).toHaveLength(8);
     const joints = c.sittings.filter((s: any) => s.kind === "joint");
@@ -109,7 +110,8 @@ describe("P5 scale", () => {
     expect(Object.keys(a.dropOff)).toEqual(["before_panel", "before_first_call", "before_family_sitting", "after_family_sitting"]);
     const property = a.byCategory.find((c: any) => c.category === "property");
     expect(property.registered).toBeGreaterThan(0);
-    expect(a.languages.some((l: any) => l.language === "ta")).toBe(true);
+    expect(a.languages.length).toBeGreaterThan(0);
+    expect(a.languages[0].cases).toBeGreaterThan(0);
     const m = await call<any>("/admin/revenue/monthly", { token: admin });
     expect(Array.isArray(m.months)).toBe(true);
     const u = await family("QA Not Admin");
