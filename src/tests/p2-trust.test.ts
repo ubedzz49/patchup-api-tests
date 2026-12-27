@@ -115,7 +115,7 @@ describe("conduct: stop a sitting, confirm the report, close with no refund", ()
 
   it("confirming it closes the case: paid sittings not refunded, transcript to every party", async () => {
     const v = await c.view();
-    const next = v.sittings.find((s: any) => s.label === "Party A with psychologist");
+    const next = v.sittings.find((s: any) => s.kind === "one_on_one" && s.partyIds[0] === v.parties[0].id && s.label.endsWith("(psychologist)"));
     const amount = await scheduleAndPay(user, [psy, sch], c.id, next);
     expect(amount).toBe(15_000);
     const res = await call<{ caseClosed: boolean }>(`/admin/reports/${reportId}/resolve`, { token: admin, body: { decision: "confirm", note: "Recording and chat show repeated abuse." } });
