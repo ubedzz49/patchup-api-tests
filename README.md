@@ -15,3 +15,5 @@ What P1 covers:
 - a paid case: unused minutes refunded, the 20% fee from the expert's side, the 90/8/2 no-join split, early close, payouts, books that balance to the paisa
 - the other party joining from their SMS link without an account; forged links refused
 - safety screening on the server, OTP lockout, token checks, internal routes closed, webhook signatures
+
+What P2 (trust and safety) covers: a ban takes effect within seconds, rating cards and low-rating reports, the average on the profile, stopping a sitting for safety, one open report per person, the admin evidence view, a conduct closure with no refund and a transcript by SMS, violation closes kept out of success rates, payout names, recording access rules, and retention that skips cases with open reports.
