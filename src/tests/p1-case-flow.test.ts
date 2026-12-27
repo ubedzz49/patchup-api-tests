@@ -157,6 +157,12 @@ describe("first three cases are free for each expert", () => {
     c = await acceptAll(id);
     expect(c.status).toBe("active");
     expect(c.sittings).toHaveLength(14);
+    // sittings are named after the people, never "Party A/B"
+    const labels = c.sittings.map((x: any) => x.label);
+    expect(labels).toContain("Imran & Salman, together: Listening");
+    expect(labels).toContain("Salman's check-in with the panel");
+    expect(labels.some((l: string) => /^Imran's call with .+ \(scholar\)$/.test(l))).toBe(true);
+    expect(labels.join("|")).not.toMatch(/Party [AB]/);
     expect(c.experts.every((e: any) => e.isFree)).toBe(true);
     const billed = c.sittings.filter((s: any) => s.billable).reduce((n: number, s: any) => n + s.minutes, 0);
     expect(billed).toBe(300);
@@ -249,7 +255,7 @@ describe("paid case: money end to end", () => {
   });
 
   it("other party never joins (sitting 3): 90% back, 8% to the expert, 2% to Patch Up", async () => {
-    const s = c.sittings.find((x: any) => x.label === "Party B with scholar");
+    const s = c.sittings.find((x: any) => x.label.startsWith("Salman's call with") && x.label.endsWith("(scholar)"));
     await schedule(id, s);
     const p = await pay(s.id);
     const t = await call<{ room: string }>(`/cases/${id}/sittings/${s.id}/join`, { token: sch.token, body: {} });
