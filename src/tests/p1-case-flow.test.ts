@@ -146,6 +146,10 @@ describe("first three cases are free for each expert", () => {
     ids.push(id);
     let c = await getCase(id);
     expect(c.status).toBe("awaiting_panel");
+    // a short unique code and a warm name from the first names, never the dispute topic
+    expect(c.code).toMatch(/^PU-[2-9A-HJKMNP-TV-Z]{6}$/);
+    expect(c.displayName).toContain("Imran & Salman");
+    expect(c.displayName).toBe("Imran & Salman: Mending What Matters");
     // the owner party's phone comes from their account, not the form
     expect(c.parties[0].phone).toBe(user.phone);
     // experts can read the invite but not chat before accepting
